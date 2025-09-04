@@ -10,11 +10,8 @@ import os
 # -----------------------------
 # Настройки бота
 # -----------------------------
-API_TOKEN = os.environ.get("API_TOKEN")  # 🔑 токен обязательно через переменную окружения
+API_TOKEN = os.environ.get("API_TOKEN", "YOUR_BOT_TOKEN_HERE")  # безопасно
 CHANNEL_ID = "@konstantinlivecast"
-
-if not API_TOKEN:
-    raise ValueError("❌ Не найден API_TOKEN! Установи переменную окружения.")
 
 logging.basicConfig(level=logging.INFO)
 
@@ -34,12 +31,12 @@ def home():
     return "Bot is alive!"
 
 def run_web():
-    port = int(os.environ.get("PORT", 5000))
+    port = int(os.environ.get("PORT", 5000))  # Поддержка Replit/Heroku
     app.run(host="0.0.0.0", port=port)
 
 def keep_alive():
     t = threading.Thread(target=run_web)
-    t.daemon = True
+    t.daemon = True  # поток фоновый
     t.start()
 
 # -----------------------------
@@ -60,17 +57,14 @@ def get_main_message(user: types.User | None = None):
         message_text = (
             f"Привет, {name}! 👋\n\n"
             "Добро пожаловать в канал <b>«КЯНС»</b>!\n\n"
-            "🎙 Здесь я делюсь мыслями, историями и подкастами, которые помогают смотреть на привычное по-новому. "
-            "👇 Выбирай удобную площадку и слушай.\n\n"
-            "📚 Недавно я написал рассказ <b>«Приключения Зелёного»</b>. "
-            "Книгу можно купить на ЛитРес и Ридеро."
+            "🎙 Здесь я делюсь мыслями, историями и подкастами.\n\n"
+            "👇 Выбирай удобную площадку и слушай."
         )
     else:
         message_text = (
-            "🎙 Подкаст <b>«КЯНС»</b> для новых и старых слушателей!\n\n"
-            "Каждые 3 дня тут новые мысли, истории и подкасты. "
-            "👇 Выбирай площадку и слушай.\n\n"
-            "📚 Также доступна моя книга <b>«Приключения Зелёного»</b> на ЛитРес и Ридеро."
+            "🎙 Подкаст <b>«КЯНС»</b>!\n\n"
+            "Свежие мысли, истории и подкасты.\n\n"
+            "👇 Выбирай удобную площадку и слушай."
         )
 
     return message_text, keyboard_all
@@ -88,20 +82,20 @@ async def chat_member_update(update: ChatMemberUpdated):
         msg, kb = get_main_message(user)
         try:
             await bot.send_message(user.id, msg, reply_markup=kb)
-            logging.info(f"✅ Приветствие отправлено {user.id}")
+            logging.info(f"Приветствие отправлено {user.id}")
         except Exception as e:
-            logging.error(f"❌ Ошибка при приветствии {user.id}: {e}")
+            logging.error(f"Ошибка при приветствии {user.id}: {e}")
 
     elif old_status == "member" and status == "left":
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🔙 Вернуться", url="https://t.me/konstantinlivecast")]
-        ])
+        kb = InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text="🔙 Вернуться", url="https://t.me/konstantinlivecast")
+        ]])
         goodbye_text = f"Очень жаль, что вы отписались, {user.full_name} 😔"
         try:
             await bot.send_message(user.id, goodbye_text, reply_markup=kb)
-            logging.info(f"📤 Сообщение об отписке отправлено {user.id}")
+            logging.info(f"Сообщение об отписке {user.id}")
         except Exception as e:
-            logging.error(f"❌ Ошибка при отписке {user.id}: {e}")
+            logging.error(f"Ошибка при отправке отписавшемуся {user.id}: {e}")
 
 # -----------------------------
 # 4. Периодическая рассылка
@@ -111,9 +105,10 @@ async def send_regular_post():
         try:
             msg, kb = get_main_message()
             await bot.send_message(CHANNEL_ID, msg, reply_markup=kb)
-            logging.info("📢 Пост отправлен в канал")
+            logging.info("Пост отправлен в канал")
         except Exception as e:
-            logging.error(f"❌ Ошибка при посте: {e}")
+            logging.error(f"Ошибка при отправке поста: {e}")
+
         await asyncio.sleep(3 * 24 * 60 * 60)
 
 # -----------------------------
@@ -122,11 +117,11 @@ async def send_regular_post():
 async def main():
     keep_alive()
     asyncio.create_task(send_regular_post())
-    logging.info("🚀 Бот запущен...")
+    logging.info("Бот запущен...")
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        logging.info("🛑 Бот остановлен")
+        logging.info("Бот остановлен.")
